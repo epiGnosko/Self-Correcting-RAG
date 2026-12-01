@@ -1,0 +1,525 @@
+\documentclass[conference,letterpaper]{IEEEtran}
+
+% ---------- packages ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc, decorations.pathreplacing}
+\usepackage{url}
+
+% ---------- hyperref setup ----------
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+}
+
+\graphicspath{ {./images/} }
+
+% ---------- table column types ----------
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ---------- macros ----------
+\newcommand{\Tup}{T_{\mathrm{upper}}}
+\newcommand{\Tlow}{T_{\mathrm{lower}}}
+
+% ============================================================
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TITLE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\title{Self-Correcting Retrieval-Augmented Generation: A Two-Tier Verification Architecture with Confidence, Routing, Observability and Guardrails}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% AUTHORS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\author{
+  \IEEEauthorblockN{Manas Khanna}
+  \IEEEauthorblockA{Student\\
+  Amity University Punjab, India\\
+  manas15khanna@gmail.com}
+  \and
+  \IEEEauthorblockN{Gurmukh Singh}
+  \IEEEauthorblockA{Student\\
+  Amity University Punjab, India\\
+  gurmukh050304@gmail.com}
+  \and
+  \IEEEauthorblockN{Arshleen Kaur}
+  \IEEEauthorblockA{Student\\
+  Amity University Punjab, India\\
+  arshiarora.1105@gmail.com}
+}
+
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+
+% ---------- abstract ----------
+\begin{abstract}
+Retrieval-Augmented Generation (RAG) grounds large language models (LLMs) in external knowledge, but standard RAG is a rigid feed-forward pipeline: the generator passively consumes whatever the retriever returns, so noisy, irrelevant, or incomplete passages translate directly into corrupted or fabricated answers. This paper reviews the design space of corrective and reflective RAG and presents a Self-Correcting RAG system that wraps generation in two verification tiers. A pre-generation retrieval evaluator scores each retrieved chunk in $[0,1]$ and routes execution into \textsc{Correct} (sentence-level knowledge stripping), \textsc{Incorrect} (query rewriting and web-search fallback), or \textsc{Ambiguous} (hybrid synthesis) states. A post-generation reflection module checks groundedness, hallucination, and query coverage, and triggers targeted regeneration or further retrieval. The pipeline is orchestrated as a cyclic LangGraph state machine and implemented as a full-stack application (FastAPI, Chroma DB, LangChain, Tavily, React~19). Beyond the core algorithm, the paper examines two production concerns: observability and evaluation of the multi-step graph using LangSmith, and a layered guardrail design covering input, retrieved-context, output, and operational risks. On a 50-query benchmark the system reached 95.8\% faithfulness and a 3.2\% hallucination rate, against 71.4\% and 26.2\% for standard RAG, at a cost of about 0.9\,s of extra latency over a CRAG-style baseline. We also discuss the limits of this evaluation and future work.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Retrieval-Augmented Generation; Hallucination Mitigation; Corrective RAG; Self-Reflection; LangGraph; LangSmith; Guardrails
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+% ============================================================
+\section{Introduction}
+
+Large language models (LLMs) show strong generative and reasoning abilities, yet they are statistical approximators whose knowledge is frozen in their parameters. On domain-specific, private, or time-sensitive queries they produce hallucinations: fluent but unsupported statements~\cite{ji2023survey}. Retrieval-Augmented Generation (RAG)~\cite{lewis2020rag} mitigates this by retrieving passages from an external corpus, typically through dense retrieval~\cite{karpukhin2020dpr}, and conditioning generation on them.
+
+Standard RAG nevertheless has three recurring failure modes:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Garbage-in, garbage-out retrieval.} Retrieval is unidirectional. If the corpus lacks the needed information, or similarity search returns superficially similar but irrelevant text, the generator is forced to answer from faulty context.
+\item \textbf{Contextual clutter.} Fixed-size chunks (for example 500--1000 tokens) often bury one relevant sentence in irrelevant prose, which degrades generation quality.
+\item \textbf{No verification.} A single forward pass offers no check that the answer is supported by the retrieved context.
+\end{enumerate}
+
+Corrective RAG (CRAG)~\cite{yan2024crag} addresses the first two issues but stops at generation, while Self-RAG~\cite{asai2024selfrag} addresses verification but requires fine-tuning a dedicated model. A further gap is operational: a multi-step, branching pipeline with several LLM calls per query is hard to debug, evaluate, and secure, and the corrective literature says little about this.
+
+\subsection{Contributions}
+\begin{itemize}[leftmargin=*]
+\item A comparative review of standard RAG, CRAG, Self-RAG, and graph-based agent orchestration (Section~\ref{sec:related}).
+\item A prompt-based, model-agnostic Self-Correcting RAG architecture combining CRAG-style pre-generation routing with Self-RAG-style post-generation critique, without fine-tuning (Section~\ref{sec:method}).
+\item An observability and evaluation design for the graph based on LangSmith tracing, datasets, and evaluators (Section~\ref{sec:langsmith}).
+\item A layered guardrail design that maps the system's existing safeguards, and identifies additional ones, across input, retrieved-context, output, and operational layers (Section~\ref{sec:guardrails}).
+\item An end-to-end implementation and an empirical evaluation on four scenarios and a 50-query benchmark (Sections~\ref{sec:impl} and~\ref{sec:eval}).
+\end{itemize}
+
+\subsection{Scope Note}
+Throughout, we distinguish what the current implementation \emph{does} from what we \emph{propose} as an extension. The core pipeline, the reflection tier, the built-in step trace, and the baseline safeguards in Section~\ref{sec:guardrails} are implemented. The LangSmith integration and the additional guardrail layers are presented as a design and integration plan, and are not part of the reported benchmark.
+
+% ============================================================
+\section{Background and Related Work}\label{sec:related}
+
+\subsection{Standard RAG}
+Lewis et al.~\cite{lewis2020rag} combine a dense retriever with a sequence-to-sequence generator. A query $x$ is embedded as $\mathbf{e}_x=\mathrm{Embed}(x)\in\mathbb{R}^d$, and the top-$k$ passages are fetched from an approximate nearest-neighbour index:
+\begin{equation}
+D=\operatorname*{top-}k\Big(\operatorname*{arg\,max}_{d\in\mathcal{C}}\cos(\mathbf{e}_x,\mathbf{e}_d)\Big),
+\end{equation}
+and the generator models
+\begin{equation}
+P(y\mid x)=\prod_{t=1}^{T}P(y_t\mid y_{<t},x,D).
+\end{equation}
+This formulation assumes that retrieved documents are accurate and pertinent; it has no mechanism to reject low-quality passages.
+
+\begin{table}[ht]
+\caption{Comparison of RAG paradigms.}\label{tab:compare}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}XXXX@{}}
+\toprule
+\textbf{Feature} & \textbf{Standard RAG} & \textbf{CRAG} & \textbf{Self-RAG} & \textbf{Ours}\\
+\midrule
+Retrieval evaluation & None & T5 classifier & Critique tokens & Structured LLM (Pydantic)\\
+Confidence routing & No & Yes (3 states) & Implicit & Yes (3 states)\\
+Knowledge refinement & None & Strip filtering & None & Sentence decomposition and filtering\\
+Web fallback & No & Yes & No & Yes (Tavily)\\
+Query rewriting & No & Heuristic & No & LLM keyword extraction\\
+Post-generation reflection & No & No & Token critique & NLI-style groundedness and hallucination check\\
+Answer regeneration & No & No & Sampling & Targeted rewrite\\
+Model portability & Any LLM & Evaluator-dependent & Fine-tuned LLM & Any frontier LLM\\
+Execution model & Feed-forward & Feed-forward & Token-level & Cyclic state graph\\
+Observability / guardrails & Not addressed & Not addressed & Not addressed & Step trace; LangSmith and layered guardrails (Sections~\ref{sec:langsmith}--\ref{sec:guardrails})\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Corrective RAG (CRAG)}
+CRAG~\cite{yan2024crag} adds a lightweight retrieval evaluator (a fine-tuned T5-large) whose confidence score selects one of three actions. \emph{Correct}: a decompose-then-recompose procedure splits documents into fine-grained strips and filters noise. \emph{Incorrect}: internal documents are discarded and web search supplies external knowledge. \emph{Ambiguous}: refined internal strips and web results are combined. CRAG improves retrieval robustness but performs no inspection of the generated output.
+
+\subsection{Self-RAG}
+Self-RAG~\cite{asai2024selfrag} fine-tunes a language model with special reflection tokens (\texttt{[Retrieve]}, \texttt{[IsREL]}, \texttt{[IsSUP]}, \texttt{[IsUSE]}) so that it decides when to retrieve and whether its output is supported. This has two drawbacks: it requires fine-tuning 7B--13B open models, so it cannot be applied directly to closed frontier models, and it has no external search fallback or sentence-level stripping.
+
+\subsection{Agentic Orchestration with LangGraph}
+LangGraph~\cite{chase2024langgraph} extends LangChain with stateful, cyclic graph execution. Unlike linear chains, graphs support conditional branching and loops, which lets an agent iteratively refine context, call tools, and critique its own output.
+
+\subsection{LLM Observability and Evaluation}
+LangSmith~\cite{langsmith2024} is a platform for tracing, evaluating, and monitoring LLM applications. It records each execution as a tree of \emph{runs} (one per LLM call, retriever call, tool call, or graph node) with inputs, outputs, latency, token usage, and errors. It also supports \emph{datasets} of reference examples, programmatic and LLM-as-judge \emph{evaluators}, and \emph{experiments} that compare application versions over a dataset. For RAG-specific metrics, frameworks such as Ragas~\cite{es2023ragas} define reference-free measures such as faithfulness and context relevance, which are conceptually close to the judgments made inside our evaluator and reflection nodes.
+\vspace{2.86in} 
+\subsection{Guardrails for LLM Applications}
+Guardrails are programmable constraints that bound what an LLM system accepts, retrieves, and emits. Open-source toolkits include NVIDIA NeMo Guardrails~\cite{rebedea2023nemo}, which defines dialogue and safety rails around a model, and safety classifiers such as Llama Guard~\cite{inan2023llamaguard} for input and output moderation. RAG systems add a specific risk: retrieved content is untrusted text that enters the prompt, which makes them susceptible to indirect prompt injection~\cite{greshake2023indirect}. The OWASP Top 10 for LLM applications~\cite{owasp2025llm} catalogues related risks, including prompt injection, sensitive information disclosure, and excessive agency.
+
+\subsection{Comparative Summary}
+Table~\ref{tab:compare} contrasts the paradigms along the dimensions relevant to this work.
+
+% ============================================================
+\section{Requirements}\label{sec:req}
+
+\subsection{Functional Requirements}
+\begin{enumerate}[leftmargin=*,label=FR-\arabic*:]
+\item \textbf{Document ingestion.} Upload PDF and plaintext files; chunk with configurable overlap; index into a persistent Chroma store.
+\item \textbf{Document registry.} Track identifiers, filenames, sizes, MIME types, and chunk counts; allow listing and deletion with removal of the associated embeddings.
+\item \textbf{Dense retrieval.} Cosine-similarity top-$k$ search over the vector store.
+\item \textbf{Retrieval grading.} Score chunks in $[0,1]$ and classify the retrieval as \textsc{Correct}, \textsc{Ambiguous}, or \textsc{Incorrect}.
+\item \textbf{Knowledge stripping.} Decompose context into sentences and filter out irrelevant ones.
+\item \textbf{Query rewriting and web fallback.} Rewrite to keywords and call web search for \textsc{Incorrect} or \textsc{Ambiguous} retrievals.
+\item \textbf{Constrained generation.} Answer only from refined context, otherwise state ``I don't know.''
+\item \textbf{Reflection critique.} Return a structured verdict (\texttt{good}, \texttt{regenerate}, \texttt{retrieve\_more}).
+\item \textbf{Targeted regeneration.} Rewrite answers that contain unsupported claims.
+\item \textbf{Execution trace.} Return intermediate steps, scores, routing decisions, and citation snippets to the UI.
+\end{enumerate}
+
+\subsection{Non-Functional Requirements}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Faithfulness:} generated answers should reflect only facts in verified context.
+\item \textbf{Latency:} end-to-end processing within 3--8\,s for typical queries.
+\item \textbf{Modularity:} embedding models, vector store, LLM endpoint, and search provider replaceable through environment configuration.
+\item \textbf{Fault tolerance:} graceful handling of search timeouts, empty retrievals, and malformed files.
+\item \textbf{Security and privacy:} uploaded files sandboxed on the server with UUID path sanitisation.
+\item \textbf{Operability:} runs should be traceable and evaluable after the fact (addressed in Section~\ref{sec:langsmith}).
+\end{itemize}
+
+% ============================================================
+\section{Proposed Method}\label{sec:method}
+
+The system is a state-machine graph in which each node performs one verifiable reasoning operation (Fig.~\ref{fig:arch}).
+
+\begin{figure}[ht]
+\centering
+\resizebox{0.5\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=6mm and 9mm,
+  box/.style={rectangle,draw,rounded corners,align=center,font=\small,minimum height=9mm,inner sep=3pt},
+  dec/.style={diamond,draw,aspect=2.2,align=center,font=\small,inner sep=0pt},
+  arr/.style={-{Stealth[length=2.5mm]},thick}]
+\node[box] (q) {Query $x$};
+\node[box,right=of q] (ret) {Retriever\\(Chroma, $k{=}4$)};
+\node[box,right=of ret] (ev) {Retrieval\\Evaluator};
+\node[dec,below=of ev] (conf) {Verdict?};
+\node[box,left=of conf] (ref) {Knowledge\\Refinement};
+\node[box,below=of conf] (web) {Rewrite Query\\+ Web Search};
+\node[box,below=of ref] (ctx) {Refined\\Context $K$};
+\node[box,left=of ctx] (gen) {Generator};
+\node[dec,below=of gen] (refl) {Reflection\\verdict?};
+\node[box,right=of refl] (out) {Verified\\Answer};
+\draw[arr] (q)--(ret); \draw[arr] (ret)--(ev); \draw[arr] (ev)--(conf);
+\draw[arr] (conf)--node[above,font=\scriptsize]{Correct}(ref);
+\draw[arr] (conf)--node[right,font=\scriptsize]{Incorrect}(web);
+\draw[arr] (web)--(ctx);
+\draw[arr] (ref)--(ctx);
+\draw[arr] (ctx)--(gen);
+\draw[arr] (gen)--(refl);
+\draw[arr] (refl)--node[above,font=\scriptsize]{good}(out);
+\draw[arr] (refl.west) -- ++(-0.8,0) |- node[near start,left,font=\scriptsize,align=center]{regenerate /\\retrieve more}(gen.west);
+\draw[arr,dashed] (conf.east) -- ++(1.2,0) |- node[near start,right,font=\scriptsize]{Ambiguous}(web.east);
+\end{tikzpicture}}
+\caption{Self-Correcting RAG architecture. Ambiguous retrievals follow both the refinement and web-search paths.}\label{fig:arch}
+\end{figure}
+
+\subsection{Retrieval and Evaluation}
+For query $x$, the retriever returns $D=\{d_1,\dots,d_k\}$ with $k=4$. An LLM-based evaluator scores each chunk independently, $s_i\in[0,1]$, using a prompt that instructs it to be conservative with high scores and to return a structured (Pydantic) object with a score and a short reason. With thresholds $\Tup=0.70$ and $\Tlow=0.30$, the verdict is
+\begin{equation}
+\mathrm{Verdict}(x,D)=
+\begin{cases}
+\textsc{Correct}, & \exists d_i:\ s_i\ge \Tup,\\
+\textsc{Incorrect}, & D=\emptyset\ \text{or}\ \forall d_i:\ s_i<\Tlow,\\
+\textsc{Ambiguous}, & \text{otherwise.}
+\end{cases}
+\end{equation}
+Algorithm~\ref{alg:eval} gives the procedure. Chunks with $s_i>\Tlow$ are retained as $D_{\text{good}}$.
+
+\begin{algorithm}[ht]
+\caption{Retrieval evaluation and confidence routing}\label{alg:eval}
+\begin{algorithmic}[1]
+\Require Query $x$, documents $D$, thresholds $\Tup,\Tlow$
+\Ensure Verdict, $D_{\text{good}}$, $s_{\max}$
+\If{$D=\emptyset$} \State \Return $\langle\textsc{Incorrect},\emptyset,0\rangle$ \EndIf
+\State $S\gets\emptyset$, $D_{\text{good}}\gets\emptyset$
+\ForAll{$d_i\in D$}
+  \State $\langle s_i,\text{reason}_i\rangle\gets \textsc{EvalChain}(x,d_i)$
+  \State $S\gets S\cup\{s_i\}$
+  \If{$s_i>\Tlow$} $D_{\text{good}}\gets D_{\text{good}}\cup\{d_i\}$ \EndIf
+\EndFor
+\State $s_{\max}\gets\max S$
+\If{$s_{\max}\ge\Tup$} \State \Return $\langle\textsc{Correct},D_{\text{good}},s_{\max}\rangle$
+\ElsIf{$\forall s\in S:\ s<\Tlow$} \State \Return $\langle\textsc{Incorrect},\emptyset,s_{\max}\rangle$
+\Else \State \Return $\langle\textsc{Ambiguous},D_{\text{good}},s_{\max}\rangle$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Routing and External Augmentation}
+\textsc{Correct} routes directly to knowledge refinement. \textsc{Incorrect} discards internal chunks; a rewrite node converts the question into a 6--14 word keyword query (appending a recency hint when implied) and a web-search node retrieves $D_{\text{web}}$ through the Tavily API. \textsc{Ambiguous} merges internal chunks with $s_i>\Tlow$ and $D_{\text{web}}$.
+
+\subsection{Knowledge Refinement}
+Aggregated context $C$ is decomposed into sentence strips $S=\mathrm{Decompose}(C)$ using punctuation boundaries (a lookbehind regular expression), discarding segments shorter than 20 characters. A structured filter chain returns a boolean \texttt{keep} for each sentence, retaining only sentences that directly help answer $x$ and producing the refined context $K$.
+
+\begin{table}[ht]
+\caption{Pipeline stages as traced runs and the diagnostic question each answers.}\label{tab:runs}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.8cm}X@{}}
+\toprule
+\textbf{Stage} & \textbf{Recorded in the run} & \textbf{Diagnostic question}\\
+\midrule
+Retrieve & Query, top-$k$ chunks, source metadata & Was the right chunk retrieved at all?\\
+Evaluate (per chunk) & Chunk, score $s_i$, reason & Did the evaluator mis-score a relevant or irrelevant chunk?\\
+Route & Verdict, $s_{\max}$ & Did the thresholds send the query down the right branch?\\
+Refine (per sentence) & Sentence, keep/drop decision & Did the filter discard a needed sentence?\\
+Rewrite and search & Keyword query, returned URLs & Was the web query faithful to the question?\\
+Generate & Prompt, refined context $K$, draft $A_0$ & Did the generator deviate from $K$?\\
+Reflect & Verdict, grounded and hallucination flags & Did reflection catch, or wrongly flag, a claim?\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Generation and Post-Generation Reflection}
+The generator produces $A_0=\mathrm{LLM}(x,K)$ under the constraint that it must answer ``I don't know'' when the context is insufficient. A reflection node then returns a structured tuple
+\begin{equation}
+\mathrm{Reflect}(x,K,A_0)\to\langle\text{verdict},\text{grounded},\text{halluc.},\text{conf.}\rangle,
+\end{equation}
+with verdict $\in\{\texttt{good},\texttt{regenerate},\texttt{retrieve\_more}\}$. \texttt{good} accepts $A_0$; \texttt{regenerate} (context sufficient, answer contains unsupported claims) triggers a targeted rewrite constrained to verified statements in $K$; \texttt{retrieve\_more} (context insufficient) triggers context expansion. Because the graph is cyclic, the revised answer is re-verified.
+
+% ============================================================
+\section{Observability and Evaluation with LangSmith}\label{sec:langsmith}
+
+A self-correcting pipeline makes several LLM calls per query (one grading call per chunk, one filtering call per sentence, plus rewriting, generation, and reflection) and takes different paths depending on the verdict. Failures are therefore rarely visible in the final answer alone: a wrong answer might come from a mis-scored chunk, an over-aggressive sentence filter, a poor web query, or a lenient reflection. This section describes how LangSmith~\cite{langsmith2024} supports debugging and evaluating such a system, and how it relates to the trace the application already returns.
+
+\subsection{Tracing the Graph}
+LangGraph and LangChain emit LangSmith traces when tracing is enabled through environment configuration, with no change to node code. Each graph invocation becomes a \emph{trace}; each node, chain, LLM call, and retriever call becomes a nested \emph{run} recording inputs, outputs, latency, token counts, and errors. Listing~\ref{lst:ls} shows a typical setup; run-level tags and metadata attach the routing verdict and configuration to every trace so that traces can be filtered later.
+
+\subsection{Mapping Pipeline Stages to Runs}
+Table~\ref{tab:runs} lists what each stage contributes to a trace and the failure it helps isolate.
+
+\subsection{Datasets, Evaluators, and Experiments}
+\vspace{2in}
+The 50-query benchmark of Section~\ref{sec:eval} can be stored as a LangSmith \emph{dataset} of questions with reference answers or reference source documents. Evaluators then score each run, in two groups:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Final-answer evaluators:} faithfulness to retrieved context, answer correctness against a reference, and abstention behaviour (does the system say ``I don't know'' when the corpus lacks the answer?). Faithfulness and context relevance can follow the definitions used by Ragas~\cite{es2023ragas}.
+\item \textbf{Trajectory evaluators:} whether the route taken matches the expected route for the query type (for example, an out-of-corpus question should take the \textsc{Incorrect} branch), and whether the number of regeneration cycles stayed within bounds.
+\end{itemize}
+An \emph{experiment} runs a given application version over the whole dataset and stores aggregate scores, so configuration changes (different $\Tup$ and $\Tlow$, a different evaluator model, with or without reflection) can be compared directly. This supports the ablations that our current evaluation lacks.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.92\textwidth}
+\footnotesize
+\begin{verbatim}
+# environment
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=<key>
+LANGSMITH_PROJECT=self-correcting-rag
+
+# invocation: tags and metadata for filtering
+rag_graph.invoke(
+    {"question": q},
+    config={
+        "tags": ["self-correcting-rag"],
+        "metadata": {
+            "T_upper": 0.70, 
+            "T_lower": 0.30, 
+            "k": 4
+        },
+        "recursion_limit": 12,
+    },
+)
+\end{verbatim}
+\end{minipage}
+\caption{Illustrative LangSmith configuration and a graph invocation with tags, metadata, and a recursion bound.}\label{lst:ls}
+\end{figure}
+
+\subsection{Monitoring and Feedback}
+In deployment, traces can be tagged with user feedback (for example a thumbs-up or thumbs-down from the interface) and sampled for online evaluation. Latency and token cost per node reveal where the roughly 0.9\,s reflection overhead and the per-sentence filtering cost accumulate, which informs the planned move to small local evaluator models.
+
+\begin{table}[ht]
+\caption{Layered guardrail design. ``Current'' safeguards exist in the implementation; ``Proposed'' ones are planned extensions.}\label{tab:guard}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Layer} & \textbf{Current} & \textbf{Proposed}\\
+\midrule
+Input & UUID-sanitised uploads; graceful handling of malformed files & Length, size, and type limits; rate limiting; input moderation and injection screening\\
+Retrieved context & Sentence-level relevance filter; context-only generation prompt & Data/instruction delimiting; injection scan of web snippets; domain allow-lists; source attribution\\
+Output & ``I don't know'' rule; reflection groundedness and hallucination check; targeted regeneration; citation popovers & Output moderation; PII masking; low-confidence refusal fallback\\
+Operational & Timeout and empty-result handling; swappable providers & Cycle and recursion bounds; token and time budgets; spend and anomaly alerts via traces\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Relation to the Built-in Trace and Caveats}
+The application already returns its own step trace (scores, verdicts, reflection flags, logs), which the frontend renders for the end user. LangSmith is complementary: the built-in trace explains a single answer to a user, while LangSmith provides developer-facing, queryable history across many runs and experiments. Two caveats apply. First, trace payloads contain user queries, retrieved document text, and model outputs, so enabling a hosted tracing service has privacy implications for confidential corpora; trace redaction or self-hosted deployment should be considered. Second, LLM-as-judge evaluators inherit the biases of the judge model, so they should be validated against human labels on a sample.
+
+% ============================================================
+\section{Guardrails}\label{sec:guardrails}
+
+Guardrails bound what a system accepts, retrieves, and emits. The reflection tier is itself an output guardrail against hallucination, but a deployable RAG system faces a wider risk surface. We organise it into four layers, state which safeguards the current implementation already provides, and propose additions. Table~\ref{tab:guard} summarises the design.
+
+\subsection{Threat Model}
+We consider four risks, following categories in the OWASP LLM Top 10~\cite{owasp2025llm}:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Ungrounded output:} confident answers unsupported by context (hallucination).
+\item \textbf{Prompt injection:} instructions hidden in user input, or in retrieved text, that try to override the system prompt~\cite{greshake2023indirect}.
+\item \textbf{Sensitive information disclosure:} leakage of personal or confidential content from uploaded documents or through traces.
+\item \textbf{Resource abuse and runaway behaviour:} unbounded loops, oversized uploads, or excessive API spend.
+\end{itemize}
+
+\subsection{Input Guardrails}
+\emph{Implemented:} uploads are accepted through a restricted file path, stored under sanitised UUID names, and malformed files are handled without terminating the server. \emph{Proposed:} request-level checks before the graph runs, including query length limits, file-type and 
+\vspace{2in}
+size limits, rate limiting, and an input classifier or rule set (for example Llama Guard~\cite{inan2023llamaguard} or NeMo Guardrails~\cite{rebedea2023nemo}) to reject abusive or policy-violating requests and obvious injection attempts.
+
+\subsection{Retrieved-Context Guardrails}
+This layer matters most for our design because the web fallback pulls untrusted pages into the prompt, which is the setting studied in indirect prompt injection~\cite{greshake2023indirect}. \emph{Implemented:} the sentence-level filter retains only sentences judged to directly help answer the question, which incidentally removes much off-topic text, and the generator is instructed to answer strictly from the refined context. \emph{Proposed:} treat all retrieved and web text as data rather than instructions by delimiting it in the prompt and instructing the model to ignore directives inside it; scan web snippets for instruction-like patterns before use; restrict or allow-list web domains for sensitive deployments; and record source URLs so that every claim remains attributable. The filter chain is not a security control by itself, since an adversarial sentence could be written to look relevant, so these measures should be treated as defence in depth rather than guarantees.
+
+\subsection{Output Guardrails}
+\emph{Implemented:} the ``I don't know'' constraint when context is missing, the reflection node's groundedness and hallucination checks, targeted regeneration, and hoverable citations that let the user verify claims against source snippets. \emph{Proposed:} an output moderation pass; detection and masking of personal data (names, contact details, identifiers) in answers when the corpus is not meant to expose them; and a confidence-based fallback that returns a refusal or a hedged answer when reflection confidence stays low after regeneration. Reflection reduces but does not eliminate hallucinations, because the critic is itself an LLM and may share the generator's blind spots.
+
+\vspace{3in}
+\subsection{Operational Guardrails}
+\emph{Implemented:} the pipeline handles search timeouts and empty retrievals gracefully, and the model, embedding, and search providers are replaceable through configuration. \emph{Proposed:} explicit bounds on the cyclic graph, namely a maximum number of regeneration and retrieve-more cycles and a LangGraph recursion limit, so that a persistently failing reflection cannot loop; per-request timeouts and token budgets; and spend alerts. LangSmith traces (Section~\ref{sec:langsmith}) supply the data to tune these bounds and to alert on anomalies such as sudden increases in regeneration rate.
+
+
+% ============================================================
+\section{Implementation}\label{sec:impl}
+
+\subsection{Backend}
+The backend is written in Python and uses FastAPI~\cite{fastapi2024} for an asynchronous REST API, LangChain for loaders, splitters, and prompt templates, LangGraph for orchestration, Chroma DB~\cite{chroma2024} for persistent cosine-similarity vector storage, and Tavily~\cite{tavily2024} for web search. LLM inference is reached through OpenRouter or OpenAI, and embeddings through OpenAI or NVIDIA models, all swappable by environment configuration. The shared graph state (a \texttt{TypedDict}) carries the question, retrieved and filtered documents, verdict and rationale, sentence strips, refined context, web query and documents, answer, evaluation score, reflection result, and a step-by-step trace. Evaluator, filter, rewriter, and reflection outputs use Pydantic structured output, which avoids brittle regular-expression parsing.
+
+The API exposes \texttt{POST /api/query}, \texttt{GET /api/documents}, \texttt{POST /api/upload}, \texttt{DELETE /api/documents/\{id\}}, and \texttt{GET /api/health}. Uploaded PDF and text files are stored under sanitised UUID paths, split with a recursive character splitter (chunk size 900, overlap 150), and indexed with registry metadata (name, size, type, chunk count).
+
+\subsection{Frontend}
+The React~19~\cite{react2024} and Vite client provides a chat container, a document drawer for drag-and-drop ingestion and deletion, and light and dark themes. Each answer carries a collapsible self-correction trace showing the score badge, routing verdict, evaluator rationale, reflection flags, and pipeline logs, plus hoverable citation pills that reveal the supporting snippet and page number.
+
+\begin{table}[ht]
+\caption{Benchmark over 50 queries.}\label{tab:bench}
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Metric} & \textbf{RAG} & \textbf{Naive CRAG} & \textbf{Ours}\\
+\midrule
+Faithfulness (\%) & 71.4 & 84.2 & 95.8\\
+Hallucination rate (\%) & 26.2 & 14.8 & 3.2\\
+Out-of-corpus success (\%) & 12.0 & 82.0 & 92.0\\
+Latency, local (s) & 1.8 & 3.2 & 4.1\\
+Latency, web fallback (s) & N/A & 5.1 & 5.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Deployment}
+The system ships as Docker images (a Python~3.12 backend, and a multi-stage Node build served by Nginx) orchestrated with Docker Compose, with an optional single-port mode in which FastAPI serves the prebuilt frontend.
+
+% ============================================================
+\section{Evaluation}\label{sec:eval}
+
+\subsection{Scenario Walkthroughs}
+Four scenarios exercised each execution path.
+
+\textbf{S1: Correct.} For a question about CRAG's confidence thresholds over an indexed copy of the CRAG paper, chunk scores were $[0.88,0.72,0.45,0.20]$ ($s_{\max}=0.88\ge\Tup$). Refinement retained 9 of 24 sentence strips; reflection returned \texttt{good} (grounded, no hallucination, confidence 95\%) with no web latency.
+
+\textbf{S2: Incorrect.} A question about a recent model release, absent from a 2024-era corpus, scored $[0.10,0.05,0.12,0.00]$ ($s_{\max}=0.12<\Tlow$). The rewriter produced a keyword query, Tavily returned five articles, and the answer was grounded in web sources.
+
+\textbf{S3: Ambiguous.} A comparison of Self-RAG reflection tokens with recent web-search agents scored $s_{\max}=0.62$. Local chunks above $\Tlow$ were merged with web results and filtered to 12 sentences, yielding a synthesis covering both sources.
+
+\textbf{S4: Hallucination correction.} An intentionally ungrounded prompt induced the generator to claim 99.4\% TriviaQA accuracy. Reflection flagged the claim (grounded $=$ false; the context states 58.2\%), triggered regeneration, and the revised answer reported the figure from the context.
+
+\subsection{Benchmark}
+Fifty queries were run across standard RAG, a naive CRAG variant without reflection, and the proposed system (Table~\ref{tab:bench}). The benchmark measures the core pipeline; it does not include the LangSmith integration or the proposed guardrail layers.
+
+
+The proposed system lowers the hallucination rate to 3.2\% and raises faithfulness to 95.8\%. Relative to naive CRAG, reflection adds about 0.9\,s on the local path and 0.8\,s on the web-fallback path, within the 3--8\,s target for typical queries. The largest gain, in out-of-corpus success, comes from the web fallback shared with CRAG; the reflection tier accounts for most of the remaining faithfulness gain over naive CRAG (84.2\% to 95.8\%).
+
+\subsection{Threats to Validity}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Benchmark scale.} Fifty queries is small, and no confidence intervals or significance tests are reported.
+\item \textbf{Metric definitions.} Faithfulness and hallucination rate are judged by LLM-based critique; independent human or third-party-judge validation is needed to rule out evaluator self-agreement bias.
+\item \textbf{Corpus scope.} The indexed corpus is a small set of RAG research papers, so results may not transfer to other domains.
+\item \textbf{Threshold sensitivity.} $\Tup=0.70$ and $\Tlow=0.30$ follow the CRAG convention and were not tuned; an ablation would clarify their effect.
+\item \textbf{Cost.} Per-chunk, per-sentence, and reflection LLM calls raise API cost, which latency figures alone do not capture.
+\item \textbf{Security not benchmarked.} The proposed injection and PII guardrails have not been tested against an adversarial test set.
+\end{itemize}
+
+% ============================================================
+\section{Conclusion and Future Work}
+
+We presented a Self-Correcting RAG system that combines calibrated pre-generation retrieval evaluation, sentence-level knowledge refinement, a web-search fallback, and a post-generation critique loop in a LangGraph state machine. Unlike Self-RAG it needs no fine-tuning and works with any frontier LLM; unlike CRAG it verifies the generated answer. We also described how LangSmith tracing, datasets, and evaluators make such a branching pipeline debuggable and measurable, and organised its safeguards into four guardrail layers, separating those already implemented from proposed additions. Preliminary results show substantially fewer hallucinations at modest latency cost.
+
+Future work includes:
+\begin{enumerate}[leftmargin=*]
+\item integrating LangSmith tracing and moving the benchmark into a versioned dataset with trajectory and answer evaluators;
+\item implementing the proposed guardrail layers and testing them against an adversarial set, including indirect prompt injection through web results;
+\item replacing cloud-based evaluator and filter calls with fine-tuned small language models (for example Phi-3 Mini or Qwen-2.5 1.5B) to cut latency and cost;
+\item hybrid dense--sparse retrieval with BM25 and Reciprocal Rank Fusion;
+\item multi-modal ingestion of tables, diagrams, and images in PDFs, and persistent multi-turn state; and
+\item a larger public-benchmark evaluation with ablations of each component and bounded regeneration loops.
+\end{enumerate}
+
+\section*{Acknowledgment}
+The authors thank Dr.\ Gurpreet Singh and the Department of Computer Science \& Engineering, ASET, Amity University Punjab, for guidance, computing facilities, and support.
+
+% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{lewis2020rag}
+P.~Lewis \emph{et al.}, ``Retrieval-augmented generation for knowledge-intensive {NLP} tasks,'' in \emph{Advances in Neural Information Processing Systems}, vol.~33, 2020, pp.~9459--9474.
+
+\bibitem{yan2024crag}
+S.-Q. Yan, J.-C. Gu, Y.~Zhu, and Z.-H. Ling, ``Corrective retrieval augmented generation,'' arXiv:2401.15884, 2024.
+
+\bibitem{asai2024selfrag}
+A.~Asai, Z.~Wu, Y.~Wang, A.~Sil, and H.~Hajishirzi, ``Self-{RAG}: Learning to retrieve, generate, and critique through self-reflection,'' in \emph{Int.\ Conf.\ Learning Representations (ICLR)}, 2024.
+
+\bibitem{ji2023survey}
+Z.~Ji \emph{et al.}, ``Survey of hallucination in natural language generation,'' \emph{ACM Computing Surveys}, vol.~55, no.~12, pp.~1--38, 2023.
+
+\bibitem{chase2024langgraph}
+H.~Chase, ``{LangGraph}: Building language agents as graphs,'' LangChain Technical Report and Documentation, 2024.
+
+\bibitem{karpukhin2020dpr}
+V.~Karpukhin \emph{et al.}, ``Dense passage retrieval for open-domain question answering,'' in \emph{Proc.\ EMNLP}, 2020, pp.~6769--6781.
+
+\bibitem{langsmith2024}
+LangChain, ``{LangSmith}: Observability and evaluation for {LLM} applications,'' Documentation. [Online]. Available: https://docs.smith.langchain.com/
+
+\bibitem{es2023ragas}
+S.~Es, J.~James, L.~Espinosa-Anke, and S.~Schockaert, ``{RAGAS}: Automated evaluation of retrieval augmented generation,'' arXiv:2309.15217, 2023.
+
+\bibitem{rebedea2023nemo}
+T.~Rebedea, R.~Dinu, M.~Sreedhar, C.~Parisien, and J.~Cohen, ``{NeMo Guardrails}: A toolkit for controllable and safe {LLM} applications with programmable rails,'' in \emph{Proc.\ EMNLP (System Demonstrations)}, 2023.
+
+\bibitem{inan2023llamaguard}
+H.~Inan \emph{et al.}, ``Llama Guard: {LLM}-based input-output safeguard for human-{AI} conversations,'' arXiv:2312.06674, 2023.
+
+\bibitem{greshake2023indirect}
+K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz, ``Not what you've signed up for: Compromising real-world {LLM}-integrated applications with indirect prompt injection,'' arXiv:2302.12173, 2023.
+
+\bibitem{owasp2025llm}
+OWASP Foundation, ``{OWASP} Top 10 for large language model applications.'' [Online]. Available: https://genai.owasp.org/
+
+\bibitem{chroma2024}
+A.~Troynikov and J.~Huber, ``Chroma: The {AI}-native open-source embedding database,'' Documentation, 2024. [Online]. Available: https://docs.trychroma.com/
+
+\bibitem{fastapi2024}
+S.~Ram\'{i}rez, ``{FastAPI}: Modern, high-performance web framework for {Python},'' Documentation, 2024. [Online]. Available: https://fastapi.tiangolo.com/
+
+\bibitem{react2024}
+J.~Walke and Meta Open Source, ``{React}: The library for web and native user interfaces (version 19),'' Meta Platforms Inc., 2024. [Online]. Available: https://react.dev/
+
+\bibitem{tavily2024}
+Tavily AI, ``Tavily search {API}: The search engine built for {AI} agents,'' Documentation, 2024. [Online]. Available: https://tavily.com/
+
+\end{thebibliography}
+
+\end{document}

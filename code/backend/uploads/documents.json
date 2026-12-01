@@ -14,5 +14,13 @@
     "type": "application/pdf",
     "chunks": 86,
     "file_path": "2401.15884v3.pdf"
+  },
+  "a11e29de-e33c-4b72-ad70-8ed1fc41b948": {
+    "id": "a11e29de-e33c-4b72-ad70-8ed1fc41b948",
+    "name": "main.pdf",
+    "size": 84038,
+    "type": "application/pdf",
+    "chunks": 23,
+    "file_path": "a11e29de-e33c-4b72-ad70-8ed1fc41b948_main.pdf"
   }
 }

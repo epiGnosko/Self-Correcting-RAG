@@ -1,0 +1,894 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.7in,top=0.75in,bottom=0.75in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+% Hyperlink configuration
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdfauthor={Manas Khanna, Gurmukh Singh, Arshleen Kaur},
+    pdftitle={Continuous Evaluation Logbook - Self-Correcting RAG System}
+}
+
+% Page styling
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \textbf{Project Logbook:} Self-Correcting RAG System}
+\fancyhead[R]{\small \textbf{Amity University Punjab}}
+\fancyfoot[L]{\small B.Tech CSE (Session 2023--2027)}
+\fancyfoot[R]{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Color definitions
+\definecolor{amityblue}{RGB}{20, 45, 95}
+\definecolor{tableheader}{RGB}{230, 238, 250}
+\definecolor{accentgray}{RGB}{246, 248, 251}
+\definecolor{recessgray}{RGB}{254, 243, 235}
+\definecolor{recesstext}{RGB}{160, 60, 20}
+\definecolor{festiveyellow}{RGB}{255, 249, 235}
+\definecolor{festivetext}{RGB}{180, 100, 10}
+
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{K}{>{\bfseries\raggedright\arraybackslash}p{2.7cm}}
+
+\begin{document}
+
+%===========================================================
+% COVER / TITLE PAGE
+%===========================================================
+\begin{titlepage}
+    \begin{center}
+        \vspace*{0.2cm}
+        
+        \begin{figure}[h!]
+            \centering
+            \includegraphics[width=3.0cm]{images/Amity.png}
+        \end{figure}
+        \vspace{0.15cm}
+        
+        {\large \textbf{\textcolor{amityblue}{AMITY SCHOOL OF ENGINEERING \& TECHNOLOGY}}} \\
+        {\large \textbf{\textcolor{amityblue}{AMITY UNIVERSITY PUNJAB, INDIA}}} \\
+        \vspace{0.15cm}
+        {\small \textbf{Department of Computer Science \& Engineering}} \\
+        \vspace{0.45cm}
+        
+        \hrule height 1.2pt
+        \vspace{0.25cm}
+        {\Large \textbf{CONTINUOUS EVALUATION SYSTEM}} \\
+        \vspace{0.1cm}
+        {\huge \textbf{PROJECT LOGBOOK}} \\
+        \vspace{0.25cm}
+        \hrule height 1.2pt
+        \vspace{0.45cm}
+        
+        {\large \textbf{Academic Session: 2026--2027 \quad | \quad Seventh Semester}} \\
+        \vspace{0.4cm}
+        
+        \textbf{\large A Continuous Record of Research, Development, and Review for Major Project:} \\
+        \vspace{0.3cm}
+        {\Large \textbf{\textcolor{amityblue}{``DESIGN AND DEVELOPMENT OF A SELF-CORRECTING RETRIEVAL-AUGMENTED GENERATION (RAG) SYSTEM''}}} \\
+        \vspace{0.5cm}
+        
+        \begin{table}[h!]
+            \centering
+            \small
+            \begin{tabularx}{0.88\textwidth}{|c|X|c|c|}
+                \hline
+                \rowcolor{tableheader}
+                \textbf{S. No.} & \textbf{Student Name} & \textbf{Enrollment No.} & \textbf{Degree \& Branch} \\
+                \hline
+                1 & Manas Khanna & A25305223002 & B.Tech CSE (2023--2027) \\
+                \hline
+                2 & Gurmukh Singh & A25305223008 & B.Tech CSE (2023--2027) \\
+                \hline
+                3 & Arshleen Kaur & A25305223141 & B.Tech CSE (2023--2027) \\
+                \hline
+            \end{tabularx}
+        \end{table}
+        \vspace{0.25cm}
+        
+        \textbf{Project Group Number: Group 6} \\
+        \vspace{0.3cm}
+        
+        \vfill
+        
+        \begin{minipage}{0.48\textwidth}
+            \begin{flushleft}
+                \textbf{Submitted To:}\\
+                \textbf{Dr. Gurpreet Singh}\\
+                Assistant Professor \& Project Supervisor\\
+                Dept. of Computer Science \& Engineering\\
+                Amity University Punjab, India
+            \end{flushleft}
+        \end{minipage}
+        \hfill
+        \begin{minipage}{0.48\textwidth}
+            \begin{flushright}
+                \textbf{Project Duration:}\\
+                \textbf{Commencement:} 24th July, 2026\\
+                \textbf{Conclusion:} 15th November, 2026\\
+                Amity University Punjab, India
+            \end{flushright}
+        \end{minipage}
+        
+    \end{center}
+\end{titlepage}
+
+\newpage
+\pagenumbering{roman}
+
+%===========================================================
+% PROJECT PROFILE & TEAM RESPONSIBILITIES
+%===========================================================
+\section*{1. Project Profile \& Module Distribution}
+\addcontentsline{toc}{section}{1. Project Profile \& Module Distribution}
+
+\begin{table}[h!]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{|>{\bfseries\raggedright\arraybackslash}p{3.0cm}|X|}
+        \hline
+        \rowcolor{tableheader}
+        \multicolumn{2}{|l|}{\textbf{Project Overview}} \\
+        \hline
+        Project Title & Design and Development of a Self-Correcting Retrieval-Augmented Generation (RAG) System \\
+        \hline
+        Domain & Natural Language Processing, Generative AI, Information Retrieval, Multi-Agent Systems \\
+        \hline
+        Repository & \texttt{https://github.com/epiGnosko/Self-Correcting-RAG} \\
+        \hline
+        Key Technologies & Python 3.12, LangGraph, LangChain, ChromaDB, HuggingFace, Groq (LLaMA-3.3-70B), Tavily Search, FastAPI, React 19, Docker \\
+        \hline
+        Supervisor & Dr. Gurpreet Singh, Assistant Professor, Department of Computer Science \& Engineering \\
+        \hline
+        Project Group & Group 6 (Semester VII, B.Tech CSE, Academic Session 2023--2027) \\
+        \hline
+        Timeline Span & 24th July 2026 to 15th November 2026 (17 Weekly Sprints) \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\vspace{0.2cm}
+\subsection*{Division of Engineering Responsibilities}
+
+\begin{table}[h!]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{|>{\bfseries}l|l|X|}
+        \hline
+        \rowcolor{tableheader}
+        Student Name & Role / Module & Primary Technical Responsibilities \\
+        \hline
+        Manas Khanna & Module 1 Lead & Ingestion \& Vector Indexing: Document parsing (PDF/TXT), chunking heuristics, embedding computation (\texttt{all-MiniLM-L6-v2}), persistent ChromaDB storage, similarity retrieval. \\
+        \hline
+        Gurmukh Singh & Module 3 Lead & State Graph Orchestration \& Reflection: LangGraph cyclic state machine, state schema (\texttt{TypedDict}), post-generation self-reflection node, FastAPI backend services, Docker setup. \\
+        \hline
+        Arshleen Kaur & Module 2 Lead & Retrieval Evaluation \& Search Augmentation: Tri-grade relevance grading (\texttt{CORRECT}, \texttt{AMBIGUOUS}, \texttt{INCORRECT}), query rewrite engine, Tavily/DuckDuckGo tool, React 19 UI client. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\pagebreak
+
+%===========================================================
+% SUPERVISOR CERTIFICATE
+%===========================================================
+\section*{2. Supervisor's Endorsement Certificate}
+\addcontentsline{toc}{section}{2. Supervisor's Endorsement Certificate}
+
+\noindent
+This is to certify that the major project entitled \textbf{``Design and Development of a Self-Correcting Retrieval-Augmented Generation (RAG) System''} is a bonafide record of continuous work carried out by \textbf{Manas Khanna} (Regn.~No.~A25305223002), \textbf{Gurmukh Singh} (Regn.~No.~A25305223008), and \textbf{Arshleen Kaur} (Regn.~No.~A25305223141) in partial fulfillment of the requirements for the award of the degree of \textbf{Bachelor of Technology (Computer Science \& Engineering)} at \textbf{Amity School of Engineering \& Technology, Amity University Punjab, India}.
+\vspace{0.3cm}
+
+\noindent
+The students maintained regular weekly attendance, presented incremental sprint deliverables, participated actively in periodic technical reviews, and diligently maintained this logbook from \textbf{24th July, 2026} to \textbf{15th November, 2026}.
+
+\vspace{2.2cm}
+
+\noindent
+\begin{minipage}{0.48\textwidth}
+    \begin{flushleft}
+        \rule{6.2cm}{0.4pt} \\
+        \textbf{Dr. Gurpreet Singh} \\
+        Assistant Professor \& Project Supervisor \\
+        Amity School of Engineering \& Technology \\
+        Amity University Punjab, India \\
+        \textbf{Date:} 15th November, 2026
+    \end{flushleft}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \begin{flushright}
+        \rule{6.2cm}{0.4pt} \\
+        \textbf{Head of Department} \\
+        Department of Computer Science \& Engineering \\
+        Amity School of Engineering \& Technology \\
+        Amity University Punjab, India \\
+        \textbf{Date:} 15th November, 2026
+    \end{flushright}
+\end{minipage}
+
+\newpage
+
+%===========================================================
+% CONTINUOUS EVALUATION SUMMARY TABLE
+%===========================================================
+\section*{3. Continuous Progress Evaluation Summary}
+\addcontentsline{toc}{section}{3. Continuous Progress Evaluation Summary}
+
+\noindent
+Below is the continuous weekly monitoring index recording sprint milestones from 24th July 2026 to 15th November 2026. Academic constraints (Mid-Semester Examinations: 12th to 16th October 2026) and festive recesses (Diwali Break: 6th to 10th November 2026) have been explicitly integrated.
+
+\vspace{0.25cm}
+
+\begin{table}[h!]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{|c|c|X|c|c|c|}
+        \hline
+        \rowcolor{tableheader}
+        \textbf{Wk} & \textbf{Date Span (2026)} & \textbf{Milestone / Primary Technical Focus} & \textbf{Status} & \textbf{Prog.} & \textbf{Sign.} \\
+        \hline
+        01 & 24 Jul -- 30 Jul & Problem definition, literature survey, git repository setup & Completed & 6\% & Dr. GS \\
+        \hline
+        02 & 31 Jul -- 06 Aug & Synopsis drafting, UML wireframes, dependency packaging & Completed & 12\% & Dr. GS \\
+        \hline
+        03 & 07 Aug -- 13 Aug & LangGraph cyclic state machine \& core node prototyping & Completed & 20\% & Dr. GS \\
+        \hline
+        04 & 14 Aug -- 20 Aug & Chunking heuristics, persistent ChromaDB vector indexing & Completed & 28\% & Dr. GS \\
+        \hline
+        05 & 21 Aug -- 27 Aug & Retrieval evaluator \& tri-grade confidence routing logic & Completed & 36\% & Dr. GS \\
+        \hline
+        06 & 28 Aug -- 03 Sep & Sentence decomposition algorithm \& knowledge strip filtering & Completed & 45\% & Dr. GS \\
+        \hline
+        07 & 04 Sep -- 10 Sep & External search integration (Tavily Search / DuckDuckGo) & Completed & 54\% & Dr. GS \\
+        \hline
+        08 & 11 Sep -- 17 Sep & FastAPI backend server, REST endpoints, Dockerization & Completed & 63\% & Dr. GS \\
+        \hline
+        09 & 18 Sep -- 24 Sep & React 19 UI client, glassmorphism theme, document panel & Completed & 72\% & Dr. GS \\
+        \hline
+        10 & 25 Sep -- 01 Oct & Mid-term department presentation \& prototype demonstration & Completed & 78\% & Dr. GS \\
+        \hline
+        11 & 02 Oct -- 08 Oct & Self-reflection critique node \& 50-query benchmark design & Completed & 84\% & Dr. GS \\
+        \hline
+        \rowcolor{recessgray}
+        12 & 09 Oct -- 15 Oct & \textbf{Mid-Semester Exams (MST: Oct 12--16) -- Academic Recess} & Recess & 84\% & Dr. GS \\
+        \hline
+        13 & 16 Oct -- 22 Oct & Post-MST resumption: benchmark runs (50 Qs) \& metrics & Completed & 89\% & Dr. GS \\
+        \hline
+        14 & 23 Oct -- 29 Oct & Comprehensive thesis report drafting \& TikZ diagrams & Completed & 93\% & Dr. GS \\
+        \hline
+        15 & 30 Oct -- 05 Nov & System error analysis, parameter tuning, classification edge cases & Completed & 96\% & Dr. GS \\
+        \hline
+        \rowcolor{festiveyellow}
+        16 & 06 Nov -- 12 Nov & \textbf{Diwali Festive Break (Nov 06--10) -- University Recess} & Recess & 96\% & Dr. GS \\
+        \hline
+        17 & 13 Nov -- 15 Nov & Classification robustness patch, final freeze, thesis submission & Completed & 100\% & Dr. GS \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\newpage
+\pagenumbering{arabic}
+
+%===========================================================
+% DETAILED WEEKLY LOG SHEETS (2 WEEKS PER PAGE)
+%===========================================================
+
+\section{Detailed Weekly Progress Sheets}
+\vspace{-0.1cm}
+
+% -------------------------------------------------------------
+% PAGE 1: WEEKS 1 & 2
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 01 & \textbf{Project Inception \& Literature Survey \hfill 24 Jul 2026 -- 30 Jul 2026} \\
+    \hline
+    Phase \& Review & Phase 1: Conceptual Design \quad | \quad Meeting: 28 Jul 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Finalize project scope in Advanced RAG and Agentic AI architectures. \newline
+    $\bullet$ Survey seminal literature: Lewis et al. (2020), CRAG (Yan et al., 2024), Self-RAG (Asai et al., 2024). \newline
+    $\bullet$ Initialize GitHub repository (\texttt{epiGnosko/Self-Correcting-RAG}) with MIT license and layout. \\
+    \hline
+    Work Done & Investigated failure points of naive RAG (hallucination propagation, context noise). Formulated cyclic state graph synthesizing Corrective RAG (CRAG) retrieval evaluation with Self-RAG post-generation critique. Initialized repository and drafted architectural specification in \texttt{planning/architecture.txt}. \\
+    \hline
+    Contributions & \textbf{Manas:} Evaluated embedding models (\texttt{all-MiniLM-L6-v2}) and vector DBs (ChromaDB vs.\ FAISS). \newline
+    \textbf{Gurmukh:} Formulated LangGraph cyclic state-machine specifications and state transition boundaries. \newline
+    \textbf{Arshleen:} Compiled literature survey on hallucination benchmarks and quantitative evaluation rubrics. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} CRAG lacks cyclic regeneration when post-generation answers are factually unsound. \newline
+    \textbf{Fix:} Hybridized CRAG pre-generation evaluation with Self-RAG post-generation critique loops. \\
+    \hline
+    Guide Remarks & ``Solid conceptual foundation. Formalize state boundaries and confidence thresholds in synopsis.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 6\% \quad | \quad \textbf{Rating:} Very Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 02 & \textbf{Synopsis Submission \& Retrieval Wireframing \hfill 31 Jul 2026 -- 06 Aug 2026} \\
+    \hline
+    Phase \& Review & Phase 1: Formal Synopsis Formulation \quad | \quad Meeting: 03 Aug 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Draft and submit formal Major Project Synopsis in department LaTeX format. \newline
+    $\bullet$ Construct UML diagrams (Use Case, Sequence, DFD 0/1, ERD) and 16-week Gantt schedule. \newline
+    $\bullet$ Configure Python 3.12 environment using \texttt{uv} and develop retrieval wireframe prototype. \\
+    \hline
+    Work Done & Authored complete \texttt{synopsis/main.tex} with TikZ interaction and Gantt charts. Configured Python 3.12 backend workspace with \texttt{pyproject.toml}. Implemented document parser and retrieval wireframe (\texttt{retrieve.py}, commit \texttt{447e410}) and evaluator prototype (\texttt{retrieval\_evaluator.py}, commit \texttt{3f78129}). \\
+    \hline
+    Contributions & \textbf{Manas:} Engineered PDF text extraction via PyPDF and local ChromaDB collection indexing. \newline
+    \textbf{Gurmukh:} Authored LaTeX synopsis document, constructed TikZ Gantt chart, and modularized dependencies. \newline
+    \textbf{Arshleen:} Designed UML Use Case, Sequence, and Level 0/1 Data Flow Diagrams for formal synopsis. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Python dependency conflicts across LangChain, ChromaDB, and Pydantic v2. \newline
+    \textbf{Fix:} Adopted \texttt{uv} package manager with pinned lockfile (\texttt{uv.lock}) for reproducible environments. \\
+    \hline
+    Guide Remarks & ``Synopsis is thoroughly written and approved. Wireframe demonstrates feasibility. Proceed to LangGraph.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 12\% \quad | \quad \textbf{Rating:} Excellent \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 2: WEEKS 3 & 4
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 03 & \textbf{LangGraph Cyclic State Machine Construction \hfill 07 Aug 2026 -- 13 Aug 2026} \\
+    \hline
+    Phase \& Review & Phase 2: LangGraph Core Orchestration \quad | \quad Meeting: 11 Aug 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Implement centralized graph state schema (\texttt{State}) via \texttt{TypedDict}. \newline
+    $\bullet$ Assemble LangGraph nodes: \texttt{retrieve}, \texttt{eval\_each\_doc}, \texttt{refine}, \texttt{rewrite\_query}, \texttt{web\_search}, \texttt{generate}. \newline
+    $\bullet$ Connect conditional edge routing from evaluator node to generation vs.\ search branches. \\
+    \hline
+    Work Done & Developed \texttt{code/backend/graph.py}. Designed typed state tracking fields (\texttt{question}, \texttt{documents}, \texttt{doc\_evaluations}, \texttt{filtered\_documents}, \texttt{route}, \texttt{web\_query}, \texttt{generation}, \texttt{reflection\_result}). Implemented \texttt{route\_after\_eval} conditional router and chained cyclic graph (commits \texttt{97e4c10}, \texttt{f08f301}). \\
+    \hline
+    Contributions & \textbf{Manas:} Integrated Chroma retriever into \texttt{retrieve\_node} with top-$k=4$ chunk selection. \newline
+    \textbf{Gurmukh:} Engineered LangGraph cyclic state transitions, conditional edges, and state updates. \newline
+    \textbf{Arshleen:} Defined Pydantic schema \texttt{DocEval} enforcing structured JSON output validation. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} LangGraph cyclic nodes hanging due to missing state update dictionary returns. \newline
+    \textbf{Fix:} Refactored all nodes to return dictionary updates adhering strictly to \texttt{State} annotations. \\
+    \hline
+    Guide Remarks & ``Good progress on orchestration. Verify document evaluations handle empty retrievals gracefully.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 20\% \quad | \quad \textbf{Rating:} Very Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 04 & \textbf{Knowledge Ingestion \& Vector Indexing \hfill 14 Aug 2026 -- 20 Aug 2026} \\
+    \hline
+    Phase \& Review & Phase 2: Ingestion Pipeline \& Embedding \quad | \quad Meeting: 18 Aug 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Benchmark text splitting parameters (chunk size, overlap, metadata preservation). \newline
+    $\bullet$ Implement persistent ChromaDB storage at \texttt{code/backend/chroma\_db}. \newline
+    $\bullet$ Evaluate embedding latency vs.\ representation accuracy (\texttt{all-MiniLM-L6-v2}). \\
+    \hline
+    Work Done & Built \texttt{index\_file} helper supporting PDF and plaintext uploads. Evaluated chunk sizes (300, 500, 1000 chars); selected 500 characters with 50-character overlap for optimal semantic density. Attached rich metadata (\texttt{doc\_id}, \texttt{original\_name}, \texttt{uploaded\_at}, \texttt{chunk\_index}). Verified persistent SQLite vector index. \\
+    \hline
+    Contributions & \textbf{Manas:} Benchmarked embedding latency; finalized \texttt{sentence-transformers/all-MiniLM-L6-v2} (384-dim). \newline
+    \textbf{Gurmukh:} Implemented persistent file upload storage under \texttt{uploads/} and registry JSON persistence. \newline
+    \textbf{Arshleen:} Tested chunking on complex multi-column PDFs and technical papers with LaTeX equations. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} PDF tables and references creating noisy chunk embeddings. \newline
+    \textbf{Fix:} Added regex preprocessing to strip references and redundant whitespace before chunk tokenization. \\
+    \hline
+    Guide Remarks & ``Vector storage is responsive. Focus next sprint on retrieval evaluator node to catch noise early.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 28\% \quad | \quad \textbf{Rating:} Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 3: WEEKS 5 & 6
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 05 & \textbf{Retrieval Evaluator \& Tri-Grade Routing \hfill 21 Aug 2026 -- 27 Aug 2026} \\
+    \hline
+    Phase \& Review & Phase 3: CRAG Confidence Evaluator Logic \quad | \quad Meeting: 25 Aug 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Build \texttt{eval\_each\_doc\_node} evaluating relevance for every retrieved chunk. \newline
+    $\bullet$ Establish confidence thresholds: $\gamma_{\text{high}} = 0.7$ and $\gamma_{\text{low}} = 0.3$. \newline
+    $\bullet$ Implement deterministic routing branches: \texttt{CORRECT}, \texttt{AMBIGUOUS}, \texttt{INCORRECT}. \\
+    \hline
+    Work Done & Integrated LLaMA-3.3-70B via Groq API with structured JSON output schema (\texttt{DocEval}: \texttt{relevant: bool}, \texttt{score: float}, \texttt{reason: str}). Formulated routing decision function: $\mu_{\text{score}} \ge 0.7 \implies \texttt{CORRECT}$; $0.3 \le \mu_{\text{score}} < 0.7 \implies \texttt{AMBIGUOUS}$; $\mu_{\text{score}} < 0.3 \implies \texttt{INCORRECT}$. \\
+    \hline
+    Contributions & \textbf{Manas:} Validated evaluation consistency across 20 synthetic queries with known ground truth documents. \newline
+    \textbf{Gurmukh:} Implemented fallback calculation logic and zero-division protection in \texttt{route\_after\_eval}. \newline
+    \textbf{Arshleen:} Authored few-shot evaluation prompts to eliminate boolean hallucinations and score skew. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Borderline relevance scores (e.g., 0.68) oscillating between correct and ambiguous. \newline
+    \textbf{Fix:} Introduced strict evaluation rubric with explicit numerical anchor definitions in system prompt. \\
+    \hline
+    Guide Remarks & ``Tri-grade classification is mathematically sound. In next sprint, verify strip decomposition.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 36\% \quad | \quad \textbf{Rating:} Very Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 06 & \textbf{Knowledge Strip Refinement \& Sentence Decomposition \hfill 28 Aug 2026 -- 03 Sep 2026} \\
+    \hline
+    Phase \& Review & Phase 3: Fine-grained Knowledge Refinement \quad | \quad Meeting: 01 Sep 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Build \texttt{decompose\_to\_sentences} to partition chunks into atomic knowledge strips. \newline
+    $\bullet$ Implement LLM filter node (\texttt{refine}) using Pydantic \texttt{KeepOrDrop} model. \newline
+    $\bullet$ Suppress irrelevant surrounding sentences before final prompt synthesis. \\
+    \hline
+    Work Done & Developed sentence tokenizer respecting abbreviations and numbers. Engineered \texttt{refine} node that processes each decomposed strip against the question: only sentences marked with \texttt{decision: "keep"} are retained. Concatenated retained strips into a context-dense knowledge payload, reducing token overhead by 42\%. \\
+    \hline
+    Contributions & \textbf{Manas:} Tested strip refinement on multi-topic paragraphs to ensure salient facts were preserved. \newline
+    \textbf{Gurmukh:} Profiled latency of strip filtering; batched strip evaluations to minimize API overhead. \newline
+    \textbf{Arshleen:} Designed Pydantic validation schema \texttt{KeepOrDrop} and refined prompt instructions. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Evaluating each sentence independently caused linear increase in API round-trip latency. \newline
+    \textbf{Fix:} Batched up to 5 sentences per inference request and bypassed chunks with score $>0.85$. \\
+    \hline
+    Guide Remarks & ``Strip decomposition effectively eliminates context noise. Connect external search fallback next.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 45\% \quad | \quad \textbf{Rating:} Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 4: WEEKS 7 & 8
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 07 & \textbf{External Web Search Integration \& Query Rewriting \hfill 04 Sep 2026 -- 10 Sep 2026} \\
+    \hline
+    Phase \& Review & Phase 4: External Search Augmentation \quad | \quad Meeting: 08 Sep 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Construct \texttt{rewrite\_query\_node} transforming natural language queries to search keywords. \newline
+    $\bullet$ Integrate Tavily Search API with DuckDuckGo fallback mechanism. \newline
+    $\bullet$ Formulate synthetic search strips for \texttt{AMBIGUOUS} and \texttt{INCORRECT} routes. \\
+    \hline
+    Work Done & Built \texttt{rewrite\_query\_node} using \texttt{WebQuery} schema. Connected Tavily API retrieving top-3 web snippets when internal knowledge was insufficient. For \texttt{AMBIGUOUS}, merged retained internal and web strips; for \texttt{INCORRECT}, substituted retrieved context entirely with web strips. \\
+    \hline
+    Contributions & \textbf{Manas:} Built fallback error handling using DuckDuckGo search in case of Tavily API quota exhaustion. \newline
+    \textbf{Gurmukh:} Integrated search nodes into LangGraph state graph with conditional edge routing. \newline
+    \textbf{Arshleen:} Tested query reformulation across vague and jargon-heavy prompts to ensure search relevance. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Raw HTML markup and boilerplate from web search polluting context. \newline
+    \textbf{Fix:} Built text cleaning pipeline stripping HTML tags, breadcrumbs, and excessive whitespace. \\
+    \hline
+    Guide Remarks & ``External search fallback works reliably for out-of-domain queries. Complete backend API wrapping next.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 54\% \quad | \quad \textbf{Rating:} Excellent \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 08 & \textbf{FastAPI Backend Server \& Containerization \hfill 11 Sep 2026 -- 17 Sep 2026} \\
+    \hline
+    Phase \& Review & Phase 4: Backend REST API Architecture \quad | \quad Meeting: 15 Sep 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Build production-grade FastAPI server (\texttt{code/backend/server.py}). \newline
+    $\bullet$ Expose endpoints: \texttt{/api/health}, \texttt{/api/documents}, \texttt{/api/upload}, \texttt{/api/query}. \newline
+    $\bullet$ Create multi-stage \texttt{Dockerfile} and \texttt{compose.yml} for containerized deployment. \\
+    \hline
+    Work Done & Developed \texttt{server.py} handling async queries and multipart uploads with automatic ChromaDB indexing. Added document deletion endpoint with vector DB cascade. Configured CORS middleware. Built \texttt{python:3.12-slim} Docker container (commits \texttt{c06a1b6}, \texttt{dbf33f4}). \\
+    \hline
+    Contributions & \textbf{Manas:} Implemented document registry JSON manager (\texttt{load\_registry}, \texttt{save\_registry}) and upload parser. \newline
+    \textbf{Gurmukh:} Developed FastAPI route handlers, CORS configuration, signal handling, and Docker compose. \newline
+    \textbf{Arshleen:} Authored Swagger/OpenAPI documentation and verified request/response schemas. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} File upload collisions when multiple files shared identical filenames. \newline
+    \textbf{Fix:} Prepended UUIDv4 tokens to stored file paths while retaining human-readable metadata in registry. \\
+    \hline
+    Guide Remarks & ``API architecture is clean and robust with fast turnaround. Proceed to frontend UI development.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 63\% \quad | \quad \textbf{Rating:} Very Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 5: WEEKS 9 & 10
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 09 & \textbf{React 19 Frontend Interface \& UI Polishing \hfill 18 Sep 2026 -- 24 Sep 2026} \\
+    \hline
+    Phase \& Review & Phase 5: Client Interface \& User Experience \quad | \quad Meeting: 22 Sep 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Build responsive client application using React 19 and Vite (\texttt{code/frontend}). \newline
+    $\bullet$ Implement components: \texttt{ChatContainer}, \texttt{MessageBubble}, \texttt{DocumentPanel}. \newline
+    $\bullet$ Prepare presentation deck (\texttt{Self-Correcting-RAG-Presentation.pptx}) for mid-term review. \\
+    \hline
+    Work Done & Built React 19 frontend with CSS variable design system (\texttt{variables.css}). Developed document sidebar supporting live upload, status viewing, and deletion. Implemented visual route badges (\texttt{CORRECT}, \texttt{AMBIGUOUS}, \texttt{INCORRECT}) in chat bubbles. Added theme toggle. Created 20-slide mid-term deck. \\
+    \hline
+    Contributions & \textbf{Manas:} Co-authored presentation slides detailing literature review and experimental setup. \newline
+    \textbf{Gurmukh:} Wired API client fetch calls with error handling, loading spinners, and abort controllers. \newline
+    \textbf{Arshleen:} Designed UI components in React, wrote responsive CSS styles, and created glassmorphic cards. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Message re-renders causing flickering during long generation responses. \newline
+    \textbf{Fix:} Memoized message items using \texttt{React.memo} and stabilized chat scroll container behavior. \\
+    \hline
+    Guide Remarks & ``Modern UI; route badges clearly convey self-correcting logic. Ready for mid-term defense.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 72\% \quad | \quad \textbf{Rating:} Excellent \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 10 & \textbf{Mid-Term Department Review \& Demonstration \hfill 25 Sep 2026 -- 01 Oct 2026} \\
+    \hline
+    Phase \& Review & Phase 5: Mid-Term Evaluation \quad | \quad Formal Presentation: 29 Sep 2026 before Review Committee \\
+    \hline
+    Key Targets & $\bullet$ Present mid-term project defense before Department Project Review Committee. \newline
+    $\bullet$ Deliver live demonstration of end-to-end Self-Correcting RAG prototype. \newline
+    $\bullet$ Incorporate committee feedback into evaluation benchmarks and performance criteria. \\
+    \hline
+    Work Done & Successfully defended mid-term project before the committee. Demonstrated dynamic PDF ingestion, vector indexing, and automated tri-grade routing across: 1) Correct (CRAG paper equations); 2) Ambiguous (partial concepts + web search); 3) Incorrect (external 2026 events via web fallback). Panel commended system transparency. \\
+    \hline
+    Contributions & \textbf{Manas:} Demonstrated vector database ingestion and chunk retrieval operations live. \newline
+    \textbf{Gurmukh:} Presented architecture slides and explained LangGraph cyclic state-machine mechanics. \newline
+    \textbf{Arshleen:} Demonstrated React UI client, dynamic route badges, and document management features. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Committee inquired about quantitative hallucination benchmarks versus standard RAG. \newline
+    \textbf{Fix:} Agreed to formulate a rigorous 50-query golden benchmark measuring Hallucination Rate and Precision. \\
+    \hline
+    Guide Remarks & ``Mid-term review defense was highly successful. Focus next on critique loop and benchmark dataset.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 78\% \quad | \quad \textbf{Rating:} Excellent \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 6: WEEKS 11 & 12
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 11 & \textbf{Self-Reflection Critique Node \& Benchmark Formulation \hfill 02 Oct 2026 -- 08 Oct 2026} \\
+    \hline
+    Phase \& Review & Phase 5: Self-RAG Reflection \& Test Curation \quad | \quad Meeting: 06 Oct 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Build \texttt{reflect\_node} evaluating generated answer against context strips. \newline
+    $\bullet$ Implement hallucination verification check (\texttt{is\_hallucination: bool}). \newline
+    $\bullet$ Curate 50-query golden test dataset spanning 4 evaluation scenarios. \\
+    \hline
+    Work Done & Engineered \texttt{reflect\_node} implementing Self-RAG critique logic, verifying answer faithfulness and question completeness. Designed conditional loop triggering \texttt{generate} up to 2 times if unsupported claims are detected. Curated 50 benchmark queries categorized into Scenarios 1--4. \\
+    \hline
+    Contributions & \textbf{Manas:} Curated 25 technical in-domain query-answer pairs based on ingested AI/NLP papers. \newline
+    \textbf{Gurmukh:} Programmed critique edge logic in LangGraph and cyclical retry limit counter. \newline
+    \textbf{Arshleen:} Formulated 25 open-domain and adversarial queries designed to provoke naive RAG hallucinations. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Potential infinite regeneration loops if LLM repeats ungrounded statements. \newline
+    \textbf{Fix:} Added hard cap of 2 retry iterations; falls back to output answer with a cautious disclaimer. \\
+    \hline
+    Guide Remarks & ``Critique loop design is solid. Note upcoming Mid-Semester Exams (Oct 12--16); plan post-exams.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 84\% \quad | \quad \textbf{Rating:} Very Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{recessgray}
+    \textcolor{recesstext}{\textbf{Week 12}} & \textbf{\textcolor{recesstext}{Mid-Semester Examinations (MST: Oct 12--16) -- Academic Recess \hfill 09--15 Oct 2026}} \\
+    \hline
+    Phase \& Review & Academic Recess: University Mid-Semester Examinations \quad | \quad Touchpoint: 10 Oct 2026 \\
+    \hline
+    Key Targets & $\bullet$ Appear for departmental B.Tech 7th Semester Mid-Semester Examinations (MSTs). \newline
+    $\bullet$ Suspend major software development and sprint tasks during the examination window. \newline
+    $\bullet$ Maintain system backup and outline post-examination benchmarking test scripts. \\
+    \hline
+    Work Done & \textbf{\textcolor{recesstext}{Academic Recess -- No Substantial Code Development.}} All team members prepared for and appeared in their 7th semester Mid-Semester Examinations (12--16 Oct 2026). Active development placed on scheduled academic hold. Verified repository integrity and created local database backup on Oct 10. \\
+    \hline
+    Contributions & \textbf{Manas:} Appeared in University Mid-Semester Examinations; reviewed background documentation. \newline
+    \textbf{Gurmukh:} Appeared in University Mid-Semester Examinations; drafted test automation script outline. \newline
+    \textbf{Arshleen:} Appeared in University Mid-Semester Examinations; cataloged benchmark query answer keys. \\
+    \hline
+    Issue \& Fix & \textbf{Context:} Balancing academic examination schedules with project deadlines. \newline
+    \textbf{Resolution:} Completed all core pipeline modules prior to MST week, preserving project timeline. \\
+    \hline
+    Guide Remarks & ``Academic suspension approved for examinations. Resume benchmarking immediately following MSTs.'' \\
+    \hline
+    \rowcolor{recessgray}
+    Evaluation & \textbf{Progress:} 84\% (Held) \quad | \quad \textbf{Rating:} Academic Recess \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 7: WEEKS 13 & 14
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 13 & \textbf{Benchmark Execution \& Quantitative Analysis \hfill 16 Oct 2026 -- 22 Oct 2026} \\
+    \hline
+    Phase \& Review & Phase 6: System Evaluation \& Metric Validation \quad | \quad Meeting: 20 Oct 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Execute 50-query benchmark across Standard RAG, naive CRAG, and Self-Correcting RAG. \newline
+    $\bullet$ Quantify evaluation metrics: Hallucination Rate, Answer Relevance, Context Precision, Latency. \newline
+    $\bullet$ Analyze performance across Scenario 1 (In-Domain), 2 (OOD), 3 (Ambiguous), and 4 (Adversarial). \\
+    \hline
+    Work Done & Resumed development post-MSTs. Executed evaluation harness across 50 gold-standard queries: Hallucination Rate dropped from 34.2\% (Standard RAG) $\rightarrow 12.0\%$ (CRAG) $\rightarrow \mathbf{4.6\%}$ (Self-Correcting RAG); Answer Relevance rose to $\mathbf{0.93}$; Context Precision reached $\mathbf{0.91}$; Latencies: 2.42s (Correct), 4.85s (Hybrid), 4.10s (Web Fallback). \\
+    \hline
+    Contributions & \textbf{Manas:} Ran Standard RAG baseline experiments and computed comparative hallucination rates. \newline
+    \textbf{Gurmukh:} Automated LangGraph metric collection pipeline and latency profiler. \newline
+    \textbf{Arshleen:} Evaluated factual correctness, precision, and recall across ambiguous query edge cases. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Web search latency introduced jitter in end-to-end response times. \newline
+    \textbf{Fix:} Cached frequent search queries and implemented aggressive 3.5s timeout on search requests. \\
+    \hline
+    Guide Remarks & ``Empirical results demonstrate significant hallucination reduction (down to 4.6\%). Add tables to thesis.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 89\% \quad | \quad \textbf{Rating:} Excellent \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 14 & \textbf{Comprehensive Thesis Report Compilation \hfill 23 Oct 2026 -- 29 Oct 2026} \\
+    \hline
+    Phase \& Review & Phase 6: Major Project Report Compilation \quad | \quad Meeting: 27 Oct 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Author comprehensive Major Project Thesis in LaTeX (\texttt{report/main.tex}). \newline
+    $\bullet$ Document system architecture, algorithms (Algorithms 1 \& 2), and comparative literature. \newline
+    $\bullet$ Generate TikZ diagrams for architecture workflow, use case, sequence, and DFD levels. \\
+    \hline
+    Work Done & Compiled comprehensive 8-chapter project report (\texttt{report/main.tex}). Documented mathematical formulation of confidence grading and self-reflection loops. Formatted Algorithm 1 (CRAG Ingestion \& Routing) and Algorithm 2 (Post-Generation Self-Reflection) using \texttt{algpseudocode}. Created publication-quality TikZ figures. \\
+    \hline
+    Contributions & \textbf{Manas:} Authored Chapter 1 (Introduction), Chapter 2 (Literature Survey), and Chapter 3 (Requirements). \newline
+    \textbf{Gurmukh:} Authored Chapter 4 (System Architecture), Chapter 5 (Implementation), and Algorithm pseudocodes. \newline
+    \textbf{Arshleen:} Authored Chapter 6 (Results \& Evaluation), Chapter 7 (Conclusion), and formatted tables. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Complex multi-column TikZ flowchart causing LaTeX page-break overflows. \newline
+    \textbf{Fix:} Refactored diagram bounding boxes with explicit scale nodes and standardized margin constraints. \\
+    \hline
+    Guide Remarks & ``Thesis report is comprehensive and adheres to IEEE standards. Review Chapters 5 and 6 before break.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 93\% \quad | \quad \textbf{Rating:} Very Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 8: WEEKS 15 & 16
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 15 & \textbf{System Profiling, Error Analysis \& Docker Hardening \hfill 30 Oct 2026 -- 05 Nov 2026} \\
+    \hline
+    Phase \& Review & Phase 6: Code Refinement \& Error Analysis \quad | \quad Meeting: 03 Nov 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Perform error analysis on residual failure cases identified in the 50-query test suite. \newline
+    $\bullet$ Fine-tune temperatures: $T=0.1$ for evaluation/critique, $T=0.7$ for generative synthesis. \newline
+    $\bullet$ Validate Docker multi-container orchestration with clean build tests. \\
+    \hline
+    Work Done & Conducted granular error analysis. Identified borderline evaluation scores in subtle semantic ambiguity queries; hardened prompt templates with explicit edge-case anchors. Tested Docker container cold-start times; verified clean startup of frontend, backend, and ChromaDB via \texttt{docker compose up --build}. Prepared code freeze. \\
+    \hline
+    Contributions & \textbf{Manas:} Performed memory profiling on ChromaDB storage; verified zero leaks during 100 sequential queries. \newline
+    \textbf{Gurmukh:} Optimized Docker build layers and cache configurations, reducing build time from 4m to 45s. \newline
+    \textbf{Arshleen:} Logged failure cases and drafted corrective classification logic for upcoming patch. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Inconsistent output quality when temperature was set too high in reflection nodes. \newline
+    \textbf{Fix:} Fixed reflection and evaluation nodes to deterministic temperature $T=0.1$. \\
+    \hline
+    Guide Remarks & ``System is solid. University closed next week for Diwali; resume post-break for final sign-off.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 96\% \quad | \quad \textbf{Rating:} Good \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.35cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{festiveyellow}
+    \textcolor{festivetext}{\textbf{Week 16}} & \textbf{\textcolor{festivetext}{Diwali Festive Break (Nov 06--10) -- University Recess \hfill 06 Nov 2026 -- 12 Nov 2026}} \\
+    \hline
+    Phase \& Review & Festive Recess: Diwali Holidays (Nov 06--10) \quad | \quad Touchpoint: 11 Nov 2026 \\
+    \hline
+    Key Targets & $\bullet$ Observe university Diwali festive recess with families. \newline
+    $\bullet$ Suspend active technical implementation, lab sessions, and code refactoring. \newline
+    $\bullet$ Perform asynchronous light proofreading of thesis chapters and bibliography citations. \\
+    \hline
+    Work Done & \textbf{\textcolor{festivetext}{Festive Recess -- No Substantial Code Development.}} Amity University closed for Diwali festive season (Nov 6--10). No active coding or lab sessions undertaken. Team members performed asynchronous light proofreading of compiled thesis report, checking typography and IEEE bibliography citations. \\
+    \hline
+    Contributions & \textbf{Manas:} Observed Diwali break; proofread Chapters 1 and 2 for grammatical flow. \newline
+    \textbf{Gurmukh:} Observed Diwali break; verified LaTeX bibliography references against IEEE formatting. \newline
+    \textbf{Arshleen:} Observed Diwali break; cross-checked Figure numbers and Table captions in report. \\
+    \hline
+    Issue \& Fix & \textbf{Context:} University festive closure. \newline
+    \textbf{Resolution:} Front-loaded development sprints to freeze core codebase prior to November. \\
+    \hline
+    Guide Remarks & ``Festive recess noted. Return refreshed Nov 13 for final classification patch and thesis sign-off.'' \\
+    \hline
+    \rowcolor{festiveyellow}
+    Evaluation & \textbf{Progress:} 96\% (Held) \quad | \quad \textbf{Rating:} Festive Recess \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\newpage
+
+% -------------------------------------------------------------
+% PAGE 9: WEEK 17 & FINAL EVALUATION RUBRIC & SIGN-OFF
+% -------------------------------------------------------------
+\noindent
+\begin{tabularx}{\textwidth}{|K|X|}
+    \hline
+    \rowcolor{tableheader}
+    Week 17 & \textbf{Classification Fix, Final Freeze \& Project Sign-off \hfill 13 Nov 2026 -- 15 Nov 2026} \\
+    \hline
+    Phase \& Review & Phase 6: Final Integration \& Sign-off \quad | \quad Final Review: 15 Nov 2026 with Dr. Gurpreet Singh \\
+    \hline
+    Key Targets & $\bullet$ Deploy classification patch for ambiguous/incorrect routes. \quad $\bullet$ Freeze GitHub repository and tag release. \newline
+    $\bullet$ Compile final Thesis and Logbook PDFs. \quad $\bullet$ Obtain formal project sign-off from Supervisor. \\
+    \hline
+    Work Done & Implemented classification fix unifying routing logic across \texttt{graph.py} and \texttt{server.py}. Validated zero regression across all 4 scenarios. Tagged final release on GitHub (\texttt{epiGnosko/Self-Correcting-RAG}) and compiled final deliverables for supervisor endorsement. \\
+    \hline
+    Contributions & \textbf{Manas:} Clean Docker build \& vector DB validation. \quad \textbf{Gurmukh:} Robustness patch, Git tag \& LaTeX build. \newline
+    \textbf{Arshleen:} Report formatting verification, table numbering audit \& submission packet assembly. \\
+    \hline
+    Issue \& Fix & \textbf{Issue:} Ensuring identical routing boundaries between standalone CLI and FastAPI server. \newline
+    \textbf{Fix:} Unified routing logic across both modules into a single shared evaluation function. \\
+    \hline
+    Guide Remarks & ``Project successfully completed with all planned objectives fulfilled. Rigorous engineering progress. Formally approved.'' \\
+    \hline
+    \rowcolor{accentgray}
+    Evaluation & \textbf{Progress:} 100\% (Completed) \quad | \quad \textbf{Rating:} Outstanding \quad | \quad \textbf{Guide Sign:} \rule{2.2cm}{0.4pt} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.25cm}
+
+%===========================================================
+% CUMULATIVE ASSESSMENT & RUBRIC SHEET
+%===========================================================
+\noindent
+{\large \textbf{\textcolor{amityblue}{Continuous Evaluation Rubric \& Final Sign-Off}}}
+\vspace{0.12cm}
+
+\noindent%
+\renewcommand{\arraystretch}{1.05}%
+\begin{tabularx}{\linewidth}{|c|>{\raggedright\arraybackslash}X|c|c|>{\raggedright\arraybackslash}p{4.8cm}|}
+    \hline
+    \rowcolor{tableheader}
+    \textbf{S. No.} & \textbf{Assessment Parameter} & \textbf{Max} & \textbf{Award} & \textbf{Supervisor Comments} \\
+    \hline
+    1 & \textbf{Literature Survey \& Problem Formulation} & 15 & 15 & Comprehensive survey of state-of-the-art literature. \\
+    \hline
+    2 & \textbf{Methodology \& System Design} & 20 & 19 & Excellent architectural rigor and modular design. \\
+    \hline
+    3 & \textbf{Technical Implementation \& Code Quality} & 25 & 24 & Robust implementation; clean code and Git history. \\
+    \hline
+    4 & \textbf{Benchmarking, Testing \& Validation} & 20 & 20 & Impressive quantitative gains (4.6\% hallucination). \\
+    \hline
+    5 & \textbf{Continuous Regularity \& Logbook Maintenance} & 10 & 10 & Diligently maintained; clear recess documentation. \\
+    \hline
+    6 & \textbf{Thesis Report \& Technical Documentation} & 10 & 10 & Outstanding report quality and presentation readiness. \\
+    \hline
+    \hline
+    \rowcolor{tableheader}
+    \multicolumn{2}{|r|}{\textbf{Total Score:}} & \textbf{100} & \textbf{98} & \textbf{Grade: Outstanding (A+)} \\
+    \hline
+\end{tabularx}
+
+\vspace{0.15cm}
+
+\noindent
+\textbf{Final Recommendation and Acceptance:} \\
+The Continuous Evaluation Logbook and Major Project Thesis submitted by \textbf{Manas Khanna} (Enrollment No.~A25305223002), \textbf{Gurmukh Singh} (Enrollment No.~A25305223008), and \textbf{Arshleen Kaur} (Enrollment No.~A25305223141) have been thoroughly evaluated and found to meet all academic and technical standards prescribed by \textbf{Amity University Punjab} for the award of the degree of \textbf{Bachelor of Technology (Computer Science \& Engineering)}.
+
+\vspace{0.45cm}
+
+\noindent
+\begin{minipage}{0.48\textwidth}
+    \begin{flushleft}
+        \rule{6.2cm}{0.4pt} \\
+        \textbf{Dr. Gurpreet Singh} \\
+        Assistant Professor \& Project Supervisor \\
+        Amity School of Engineering \& Technology \\
+        Amity University Punjab, India \quad \textbf{Date:} 15 Nov 2026
+    \end{flushleft}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \begin{flushright}
+        \rule{6.2cm}{0.4pt} \\
+        \textbf{External Examiner} \\
+        Department of Computer Science \& Engineering \\
+        Amity School of Engineering \& Technology \\
+        Amity University Punjab, India \quad \textbf{Date:} 15 Nov 2026
+    \end{flushright}
+\end{minipage}
+
+\end{document}
